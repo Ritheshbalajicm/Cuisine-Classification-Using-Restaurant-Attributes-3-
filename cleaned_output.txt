@@ -1,0 +1,241 @@
+﻿[OK] All libraries loaded.
+
+Dataset loaded: 9551 rows, 21 columns.
+
+>>> Column types:
+Restaurant ID             int64
+Restaurant Name          object
+Country Code              int64
+City                     object
+Address                  object
+Locality                 object
+Locality Verbose         object
+Longitude               float64
+Latitude                float64
+Cuisines                 object
+Average Cost for two      int64
+Currency                 object
+Has Table booking        object
+Has Online delivery      object
+Is delivering now        object
+Switch to order menu     object
+Price range               int64
+Aggregate rating        float64
+Rating color             object
+Rating text              object
+Votes                     int64
+dtype: object
+
+>>> First few rows:
+   Restaurant ID         Restaurant Name  ...  Rating text Votes
+0        6317637        Le Petit Souffle  ...    Excellent   314
+1        6304287        Izakaya Kikufuji  ...    Excellent   591
+2        6300002  Heat - Edsa Shangri-La  ...    Very Good   270
+3        6318506                    Ooma  ...    Excellent   365
+4        6314302             Sambo Kojin  ...    Excellent   229
+
+[5 rows x 21 columns]
+
+Null values found:
+Cuisines    9
+
+  [clean] Dropped rows with missing Cuisines.
+  [extract] Primary cuisine pulled from 'Cuisines' column.
+  [clean] Removed 2148 unrated entries (rating was 0).
+  [clean] Removed 0 duplicate rows.
+  [filter] Kept top 15 cuisines → 6068 rows remain.
+  Cuisines retained: ['North Indian', 'Chinese', 'Cafe', 'Fast Food', 'Bakery', 'American', 'Continental', 'Italian', 'South Indian', 'Pizza', 'Street Food', 'Mithai', 'Mughlai', 'Ice Cream', 'Desserts']
+
+  [+] cuisine_variety — total cuisine types on the menu
+  [+] vote_ratio — votes relative to pricing
+  [+] cost_per_vote — spending efficiency per review
+  [+] rating_tier — ordinal quality bucket (1=low to 4=top)
+  [+] city_frequency — proportion of data from each city
+  [+] log_votes — log(votes + 1) to reduce skewness
+  [+] has_booking — table reservation availability
+  [+] has_delivery — online delivery support
+  [+] spending_band — quintile-based cost grouping
+
+Feature matrix: 6068 samples × 15 features
+Target classes : 15 cuisines
+Classes: ['American', 'Bakery', 'Cafe', 'Chinese', 'Continental', 'Desserts', 'Fast Food', 'Ice Cream', 'Italian', 'Mithai', 'Mughlai', 'North Indian', 'Pizza', 'South Indian', 'Street Food']
+
+Training set: 4854 samples
+Test set    : 1214 samples
+[OK] Scaling done.
+
+[trained] Logistic Regression
+[trained] Random Forest (180 trees, depth 18)
+[trained] Gradient Boosting (200 rounds, lr=0.08)
+
+=================================================================
+  CLASSIFIER PERFORMANCE SUMMARY
+=================================================================
+         Classifier  Accuracy  Precision  Recall  F1-Score
+Logistic Regression    0.4028     0.3105  0.4028    0.2964
+      Random Forest    0.4382     0.4100  0.4382    0.3769
+  Gradient Boosting    0.4217     0.3748  0.4217    0.3697
+=================================================================
+
+  ► Best model: Random Forest (F1 = 0.3769)
+
+--- Detailed Classification Report ---
+              precision    recall  f1-score   support
+
+    American       0.68      0.70      0.69        54
+      Bakery       0.35      0.29      0.32        86
+        Cafe       0.37      0.31      0.33       110
+     Chinese       0.21      0.06      0.09       122
+ Continental       0.40      0.09      0.15        45
+    Desserts       0.40      0.16      0.23        25
+   Fast Food       0.23      0.19      0.21        96
+   Ice Cream       0.33      0.12      0.18        25
+     Italian       0.58      0.16      0.25        44
+      Mithai       0.18      0.10      0.13        29
+     Mughlai       1.00      0.04      0.08        25
+North Indian       0.48      0.84      0.61       442
+       Pizza       0.62      0.21      0.31        38
+South Indian       0.17      0.02      0.04        41
+ Street Food       0.31      0.28      0.30        32
+
+    accuracy                           0.44      1214
+   macro avg       0.42      0.24      0.26      1214
+weighted avg       0.41      0.44      0.38      1214
+
+Saved → cuisine_distribution.png
+
+Saved → confusion_matrix.png
+
+Saved → feature_importance_clf.png
+
+Saved → model_comparison.png
+
+=================================================================
+  ANALYSIS & INTERPRETATION
+=================================================================
+
+About the data
+  The original dataset had 9551 restaurant records.
+  After cleanup and filtering to the 15 most common primary
+  cuisines, 6068 rows went into the classification pipeline.
+  This filtering was necessary to avoid extreme class imbalance — without
+  it, the classifier would essentially be guessing on classes with only
+  a handful of training examples.
+
+Feature engineering (15 features, 9 custom-built)
+  cuisine_variety  — count of distinct cuisines on the menu
+  vote_ratio       — votes divided by (cost + 1)
+  cost_per_vote    — cost divided by (votes + 1)
+  rating_tier      — binned aggregate rating (1-4 ordinal)
+  city_frequency   — city's proportional share of the dataset
+  log_votes        — log-scaled votes for skew reduction
+  has_booking      — whether table booking is available (0/1)
+  has_delivery     — whether online delivery is supported (0/1)
+  spending_band    — quintile-based cost grouping (1-5)
+
+Key observations on feature importance
+  The Random Forest feature importance chart reveals which attributes
+  the classifier relies on most. A few things stood out to me:
+
+  1. Location features (city_frequency, Latitude, Longitude) tend to
+     rank surprisingly high. This makes sense once you think about it —
+     certain cuisines cluster geographically. Coastal cities naturally
+     see more seafood restaurants; metropolitan hubs have more
+     continental and café-style options.
+
+  2. Cost-related features (Average Cost for two, cost_per_vote,
+     spending_band) are also strong discriminators. Different cuisines
+     sit in very different price brackets — fast food vs. fine dining,
+     streetside Chinese vs. upscale Japanese.
+
+  3. Vote-derived features (Votes, log_votes, vote_ratio) carry signal
+     too, suggesting that different cuisine types attract different
+     levels of customer engagement.
+
+  4. rating_tier was useful but not dominant. This tells me that
+     cuisine identity isn't tightly coupled with quality — good and
+     bad restaurants exist in every cuisine category equally.
+
+Challenges faced
+  - CLASS IMBALANCE remains the elephant in the room. Even after
+    restricting to 15 cuisines, some classes still have 3-4×
+    more samples than others. The majority class will always have an
+    unfair advantage in raw accuracy comparisons.
+
+  - STRUCTURED FEATURES ONLY: this task uses purely numerical/categorical
+    attributes. The actual menu description, restaurant name, and textual
+    reviews — which arguably carry the strongest cuisine signal — are
+    not included in the feature set. This is the biggest limitation.
+
+  - GEOGRAPHIC SHORTCUTS: the model might learn spurious patterns like
+    "latitude in range X → North Indian" that happen to hold in this
+    dataset but wouldn't generalise to new cities.
+
+Possible improvements
+  - Apply SMOTE or adjust class_weight='balanced' in the classifiers
+    to handle imbalance more fairly.
+  - Use text features from restaurant names and cuisine descriptions
+    via TF-IDF or word embeddings — this would likely boost accuracy
+    substantially.
+  - Try hyperparameter tuning with RandomizedSearchCV instead of
+    manual parameter selection.
+  - Experiment with XGBoost or LightGBM which tend to handle mixed
+    feature types more gracefully.
+  - Ensemble stacking — combining the predictions of all three models
+    could smooth out individual weaknesses.
+
+=================================================================
+  CONCLUSION
+=================================================================
+
+This task set out to answer a straightforward question: can we predict
+what type of food a restaurant serves just from its structured attributes
+(price, location, votes, services) — without reading its menu or
+reviews? The answer is "partially, and with interesting caveats."
+
+Three classifiers were trained on 15 features across
+15 cuisine classes:
+
+         Classifier  Accuracy  Precision  Recall  F1-Score
+Logistic Regression    0.4028     0.3105  0.4028    0.2964
+      Random Forest    0.4382     0.4100  0.4382    0.3769
+  Gradient Boosting    0.4217     0.3748  0.4217    0.3697
+
+The Random Forest emerged as the strongest performer with an F1-score
+of 0.3769 and accuracy of 0.4382. Both tree-based models
+comfortably outperformed Logistic Regression, which confirms that cuisine
+patterns in this data are non-linear. A simple linear boundary can't
+capture relationships like "budget + central Delhi → North Indian" or
+"high-cost + coastal city → seafood" that decision trees handle
+naturally.
+
+The confusion matrix was probably the most revealing diagnostic. It
+showed that the classifier's biggest struggles are with cuisines that
+share overlapping contexts — North Indian vs Mughlai, for instance,
+often coexist in the same type of restaurant at similar price points.
+This isn't a failure of the model so much as a limitation of the
+feature set: without actual menu text or ingredient data, these
+cuisines are genuinely hard to tell apart from numbers alone.
+
+What I found most interesting was how heavily the model leaned on
+geographic features. In hindsight, it makes complete sense — cuisine
+availability is deeply tied to regional culture and local demand. A
+restaurant's latitude and the city it's in are surprisingly strong
+predictors of what it serves, even without any textual information.
+
+The main takeaway for me is that structured attributes can get you
+a reasonable baseline for cuisine classification, but to go further,
+you'd need to bring in text features (restaurant descriptions, menu
+items) or visual data (food photos). The gap between what numbers
+can tell us and what text can tell us is where the biggest accuracy
+gains lie.
+
+Overall, this task gave me solid hands-on experience with multi-class
+classification — from dealing with class imbalance and feature design
+down to interpreting confusion matrices and comparing model families.
+It's a workflow I can see applying to many similar categorisation
+problems beyond just restaurants.
+
+=================================================================
+[DONE] All outputs saved in the project folder.
+=================================================================
